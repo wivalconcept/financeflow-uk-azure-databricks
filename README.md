@@ -44,31 +44,74 @@ The project implements a Medallion Architecture (Bronze, Silver and Gold), trans
 
 The solution follows the Medallion Architecture:
 
-```text
-Synthetic Banking Source Systems
-              |
-              v
-Azure Data Lake Storage Gen2
-      CSV | Parquet | JSON
-              |
-              v
-      Databricks Auto Loader
-              |
-              v
-        BRONZE LAYER
-      Raw Delta Tables
-              |
-              v
-        SILVER LAYER
-  Cleansing | Deduplication
-  Validation | CDC | SCD
-              |
-              v
-         GOLD LAYER
-  Star Schema | Business KPIs
-              |
-              v
-       Microsoft Power BI
+```flowchart TD
+    subgraph Sources["1. Synthetic Banking Sources"]
+        A["Customers & Branches — CSV"]
+        B["Accounts — Parquet"]
+        C["Transactions — Nested JSON"]
+        D["Exchange Rates — JSON"]
+    end
+
+    subgraph Azure["2. Microsoft Azure"]
+        E["ADLS Gen2 — Landing Zone"]
+        F["Azure Data Factory"]
+    end
+
+    subgraph Databricks["3. Azure Databricks — Unity Catalog"]
+        G["Auto Loader — Checkpoints"]
+        H["Bronze — Raw Delta Tables"]
+        I["Silver — Cleansing & Validation"]
+        J["Incremental MERGE — SCD 1 & 2"]
+        K["Gold — Star Schema & KPIs"]
+        L["Quarantine & Rejected Records"]
+        M["Audit Tables & Quality Gates"]
+        N["Lakeflow Jobs"]
+    end
+
+    subgraph Analytics["4. Business Intelligence"]
+        O["Power BI Semantic Model"]
+        P["Executive Overview"]
+        Q["Customer & Risk Monitoring"]
+    end
+
+    A --> E
+    B --> E
+    C --> E
+    D --> E
+    E --> G
+    G --> H
+    H --> I
+    I --> J
+    J --> K
+    I --> L
+    J --> L
+    H --> M
+    I --> M
+    K --> M
+    F -->|Managed Identity REST API| N
+    N -->|Execute ingestion| G
+    N -.->|Validate| I
+    N -.->|Validate| K
+    N --> M
+    K --> O
+    O --> P
+    O --> Q
+
+    classDef source fill:#E8EDF5,stroke:#64748B,color:#142B45
+    classDef azure fill:#0078D4,stroke:#005A9E,color:#FFFFFF
+    classDef bronze fill:#CD7F32,stroke:#92551E,color:#FFFFFF
+    classDef silver fill:#CBD5E1,stroke:#64748B,color:#142B45
+    classDef gold fill:#F5C542,stroke:#B8960C,color:#142B45
+    classDef audit fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef bi fill:#142B45,stroke:#142B45,color:#FFFFFF
+
+    class A,B,C,D source
+    class E,F,G,N azure
+    class H bronze
+    class I,J silver
+    class K gold
+    class L,M audit
+    class O,P,Q bi
 ```
 
 Azure Data Factory integrates with the Databricks Jobs REST API using a managed identity to trigger and monitor workflow execution.
