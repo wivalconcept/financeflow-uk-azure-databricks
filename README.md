@@ -5,6 +5,7 @@
 ![PySpark](https://img.shields.io/badge/PySpark-Processing-E25A1C)
 ![Delta Lake](https://img.shields.io/badge/Delta%20Lake-Storage-00ADD8)
 ![Power BI](https://img.shields.io/badge/Power%20BI-Analytics-F2C811)
+![CI Validation](https://github.com/wivalconcept/financeflow-uk-azure-databricks/actions/workflows/ci-validation.yml/badge.svg)
 
 ## 1. Project Overview
 
@@ -39,6 +40,7 @@ The project implements a Medallion Architecture (Bronze, Silver and Gold), trans
 | Microsoft Power BI | Business intelligence and reporting |
 | Python | Synthetic data generation and validation |
 | GitHub | Source code management and documentation |
+| GitHub Actions | Continuous Integration and automated code validation |
 
 ## 4. Solution Architecture
 
@@ -377,6 +379,26 @@ The development environment uses cost-conscious Azure resource configurations, i
 - SQL warehouse auto-stop.
 - Power BI Import mode.
 - Azure budget alerts.
+
+## Continuous Integration
+
+GitHub Actions provides automated static validation
+of the FinanceFlow UK repository.
+
+The workflow performs:
+
+- Python syntax validation.
+- JSON configuration validation.
+- Automated validation on pushes and pull requests.
+- Manual workflow execution.
+
+The initial CI run detected a Python syntax error
+in the Silver accounts processing notebook.
+Following correction, the workflow successfully
+passed all configured validation checks.
+
+Production deployment and runtime integration
+testing remain future enhancements.
 
 ## 16. Project Limitations and Future Enhancements
 
