@@ -268,6 +268,14 @@ Two interactive reporting pages were developed:
 - Monthly risk trends.
 - Historical customer matching.
 
+### Executive Overview Dashboard
+
+![Executive Overview](screenshots/executive-overview.png)
+
+### Customer and Risk Monitoring Dashboard
+
+![Customer and Risk Monitoring](screenshots/customer-risk-monitoring.png)
+
 ### Final Business KPIs
 
 | KPI | Result |
