@@ -1,0 +1,50 @@
+name: FinanceFlow UK CI Validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate Python notebook syntax
+        run: |
+          python -m compileall -q .
+          echo "Python syntax validation passed"
+
+      - name: Validate JSON files
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          files = list(Path(".").rglob("*.json"))
+
+          for file in files:
+              with file.open(encoding="utf-8") as f:
+                  json.load(f)
+              print(f"PASSED: {file}")
+
+          print(f"Validated {len(files)} JSON files")
+          PY
+
+      - name: Validation summary
+        run: |
+          echo "FinanceFlow UK CI validation completed"
+          echo "Python and JSON validation passed"
