@@ -1,0 +1,191 @@
+{
+    "name": "PL_FinanceFlow_UK",
+    "properties": {
+        "activities": [
+            {
+                "name": "Trigger_Databricks_Job",
+                "type": "WebActivity",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "method": "POST",
+                    "headers": {
+                        "Content-Type": "application/json"
+                    },
+                    "url": "https://YOUR-DATABRICKS-WORKSPACE.azuredatabricks.net/api/2.1/jobs/run-now",
+                    "body": {
+                        "job_id": 0
+                    },
+                    "authentication": {
+                        "type": "MSI",
+                        "resource": "2ff814a6-3304-4ab8-85cb-cd0e6f879c1d"
+                    }
+                }
+            },
+            {
+                "name": "Until_Databricks_Completed",
+                "type": "Until",
+                "dependsOn": [
+                    {
+                        "activity": "Trigger_Databricks_Job",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "userProperties": [],
+                "typeProperties": {
+                    "expression": {
+                        "value": "@contains(\n    createArray('TERMINATED','SKIPPED','INTERNAL_ERROR'),\n    variables('JobLifeCycleState')\n)",
+                        "type": "Expression"
+                    },
+                    "activities": [
+                        {
+                            "name": "Wait_Before_Check",
+                            "type": "Wait",
+                            "dependsOn": [],
+                            "userProperties": [],
+                            "typeProperties": {
+                                "waitTimeInSeconds": 20
+                            }
+                        },
+                        {
+                            "name": "Get_Databricks_Run_Status",
+                            "type": "WebActivity",
+                            "dependsOn": [
+                                {
+                                    "activity": "Wait_Before_Check",
+                                    "dependencyConditions": [
+                                        "Succeeded"
+                                    ]
+                                }
+                            ],
+                            "policy": {
+                                "timeout": "0.12:00:00",
+                                "retry": 0,
+                                "retryIntervalInSeconds": 30,
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "userProperties": [],
+                            "typeProperties": {
+                                "method": "GET",
+                                "url": {
+                                    "value": "@concat(\n'https://YOUR-DATABRICKS-WORKSPACE.azuredatabricks.net/api/2.1/jobs/runs/get?run_id=',\nstring(activity('Trigger_Databricks_Job').output.run_id)\n)",
+                                    "type": "Expression"
+                                },
+                                "authentication": {
+                                    "type": "MSI",
+                                    "resource": "2ff814a6-3304-4ab8-85cb-cd0e6f879c1d"
+                                }
+                            }
+                        },
+                        {
+                            "name": "Set_Job_Result_State",
+                            "type": "SetVariable",
+                            "dependsOn": [
+                                {
+                                    "activity": "Get_Databricks_Run_Status",
+                                    "dependencyConditions": [
+                                        "Succeeded"
+                                    ]
+                                }
+                            ],
+                            "policy": {
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "userProperties": [],
+                            "typeProperties": {
+                                "variableName": "JobResultState",
+                                "value": {
+                                    "value": "@coalesce(\nactivity('Get_Databricks_Run_Status').output.state?.result_state,\n'UNKNOWN'\n)",
+                                    "type": "Expression"
+                                }
+                            }
+                        },
+                        {
+                            "name": "Set_Job_Lifecycle_State",
+                            "type": "SetVariable",
+                            "dependsOn": [
+                                {
+                                    "activity": "Set_Job_Result_State",
+                                    "dependencyConditions": [
+                                        "Succeeded"
+                                    ]
+                                }
+                            ],
+                            "policy": {
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "userProperties": [],
+                            "typeProperties": {
+                                "variableName": "JobLifeCycleState",
+                                "value": {
+                                    "value": "@activity('Get_Databricks_Run_Status').output.state.life_cycle_state",
+                                    "type": "Expression"
+                                }
+                            }
+                        }
+                    ],
+                    "timeout": "0.00:15:00"
+                }
+            },
+            {
+                "name": "Check_Databricks_Job_Result",
+                "type": "IfCondition",
+                "dependsOn": [
+                    {
+                        "activity": "Until_Databricks_Completed",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "userProperties": [],
+                "typeProperties": {
+                    "expression": {
+                        "value": "@and(\n    equals(variables('JobLifeCycleState'),'TERMINATED'),\n    equals(variables('JobResultState'),'SUCCESS')\n)",
+                        "type": "Expression"
+                    },
+                    "ifFalseActivities": [
+                        {
+                            "name": "Fail_Databricks_Execution",
+                            "type": "Fail",
+                            "dependsOn": [],
+                            "userProperties": [],
+                            "typeProperties": {
+                                "message": {
+                                    "value": "@concat(\n    'FinanceFlow Databricks job failed. Lifecycle: ',\n    variables('JobLifeCycleState'),\n    '. Result: ',\n    variables('JobResultState')\n)",
+                                    "type": "Expression"
+                                },
+                                "errorCode": "DATABRICKS_JOB_FAILED"
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "variables": {
+            "JobLifeCycleState": {
+                "type": "String",
+                "defaultValue": "PENDING"
+            },
+            "JobResultState": {
+                "type": "String",
+                "defaultValue": "UNKNOWN"
+            }
+        },
+        "annotations": [],
+        "lastPublishTime": "2026-12-04T15:45:49Z"
+    },
+    "type": "Microsoft.DataFactory/factories/pipelines"
+}
