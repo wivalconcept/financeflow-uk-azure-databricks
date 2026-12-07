@@ -135,7 +135,7 @@ print(
 
 # COMMAND ----------
 
-Profile Account status and currencies
+# Profile Account status and currencies
 
 # COMMAND ----------
 
