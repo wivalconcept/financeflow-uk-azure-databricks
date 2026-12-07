@@ -41,9 +41,9 @@ The project implements a Medallion Architecture (Bronze, Silver and Gold), trans
 | GitHub | Source code management and documentation |
 
 ## 4. Solution Architecture
-```
-The solution follows the Medallion Architecture:
 
+The solution follows the Medallion Architecture:
+```mermaid
 flowchart TD
     subgraph Sources["1. Synthetic Banking Sources"]
         A["Customers & Branches — CSV"]
